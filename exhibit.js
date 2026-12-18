@@ -437,8 +437,10 @@ const weatherChange = $(".weather-change");
 const changeContext = weatherChange.getContext("2d");
 const changeMask = element("canvas");
 const changeMaskContext = changeMask.getContext("2d");
+const atmosphereCanvas = element("canvas");
+const atmosphereContext = atmosphereCanvas.getContext("2d");
 const scrollVeil = $(".scroll-veil");
-const particles = Array.from({ length: 76 }, () => [Math.random(), Math.random(), .55 + Math.random(), Math.random()]);
+const particles = Array.from({ length: 280 }, () => [Math.random(), Math.random(), .55 + Math.random(), Math.random()]);
 const wallpaperPeriod = 12;
 const fullTurn = Math.PI * 2;
 const valleyRiver = [[.531, .734], [.505, .770], [.556, .792], [.602, .823], [.561, .858], [.605, .911], [.676, .957], [.667, 1.005]];
@@ -464,18 +466,65 @@ const sceneryRegions = {
     { box: [.02, .738, .50, .26], sway: [.022, .012], offset: .6 },
     { box: [.63, .901, .37, .099], sway: [-.024, .009], offset: 1.4 },
   ],
+  rain: [
+    { box: [.08, .07, .84, .42], sway: [.034, .018], offset: .2 },
+    { box: [.14, .40, .80, .23], sway: [-.020, .009], offset: 1.1 },
+    { box: [.19, .67, .79, .30], sway: [.025, .009], offset: .6 },
+  ],
+  thunder: [
+    { box: [.01, .01, .60, .54], sway: [.034, .021], offset: .4 },
+    { box: [.04, .46, .91, .35], sway: [-.042, .022], offset: 1.6 },
+    { box: [.03, .78, .89, .21], sway: [.020, .008], offset: 1.4 },
+  ],
+  fog: [
+    { box: [.02, .08, .83, .48], sway: [.052, .028], offset: .5 },
+    { box: [.15, .39, .81, .36], sway: [-.050, .023], offset: 1.4 },
+    { box: [.02, .64, .93, .34], sway: [.067, .022], offset: .6 },
+  ],
+  breeze: [
+    { box: [.09, .03, .90, .47], sway: [.034, .013], offset: .2 },
+    { box: [.05, .50, .82, .28], sway: [-.017, .010], offset: 1.2 },
+    { box: [.68, .53, .32, .47], sway: [.027, .012], offset: .8 },
+  ],
+  storm: [
+    { box: [.01, .00, .74, .58], sway: [.044, .023], offset: .25 },
+    { box: [.33, .43, .66, .35], sway: [-.044, .026], offset: 1.5 },
+    { box: [.03, .66, .92, .34], sway: [.052, .032], offset: .6 },
+  ],
+  cloud: [
+    { box: [.01, .03, .91, .42], sway: [.039, .016], offset: .15 },
+    { box: [.13, .37, .84, .40], sway: [-.049, .024], offset: 1.35 },
+    { box: [.06, .74, .89, .26], sway: [.024, .010], offset: .7 },
+  ],
 };
-const defaultRegion = { box: [.13, .10, .74, .46], sway: [.015, .008], offset: .1 };
+const atmosphere = {
+  day:     { sky: "#fff4dea5", middle: "#ffe7ae71", near: "#fbefc780", particle: "#fff1bf", flow: 1, tint: "#ffe5ac" },
+  rain:    { sky: "#8ebada70", middle: "#96c2e082", near: "#6ca5c57f", particle: "#c6e8ff", flow: 1, tint: "#8dbddd" },
+  thunder: { sky: "#8c83d18b", middle: "#c5a8f091", near: "#aba0df77", particle: "#e7dfff", flow: 2, tint: "#b3a2eb" },
+  fog:     { sky: "#c9e0ca87", middle: "#c9e3d1ad", near: "#c5ddcea1", particle: "#e0f4de", flow: 1, tint: "#c2deca" },
+  breeze:  { sky: "#ffecd18b", middle: "#a8e5d578", near: "#aee1c97f", particle: "#ddf8e7", flow: 1, tint: "#bce9d2" },
+  storm:   { sky: "#dc977486", middle: "#e5a07793", near: "#dbb09295", particle: "#ffdeb1", flow: 3, tint: "#e0a385" },
+  cloud:   { sky: "#bcc6d189", middle: "#ede5d395", near: "#bbc9d38d", particle: "#f3efe0", flow: 1, tint: "#c8d0d8" },
+  hope:    { sky: "#edc7e273", middle: "#ffd196a8", near: "#b9c7ef86", particle: "#ffdcaa", flow: 1, tint: "#f7c596" },
+  shelter: { sky: "#ecf4fb8d", middle: "#c3e6f595", near: "#bfdfce6e", particle: "#fff2c8", flow: 1, tint: "#b9dced" },
+};
+const waterBodies = {
+  rain: { outline: [[0, .66], [.43, .64], [1, .60], [1, 1], [0, 1]], line: .66, reflection: .86, color: "#c8e7fb" },
+  breeze: { outline: [[0, .61], [.66, .62], [.78, .68], [.69, 1], [0, 1]], line: .63, reflection: .49, color: "#e1f2d1" },
+  shelter: { outline: [[.424, .71], [.557, .697], [1, .697], [1, .910], [.84, .935], [.707, .91], [.607, .861], [.534, .812], [.468, .764]], line: .70, reflection: .716, color: "#fff7d2" },
+};
 const sceneryCache = new Map();
+const glowBrushes = new Map();
 const desktopMouse = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 const mouseEffect = { x: 0, y: 0, vx: 0, vy: 0, strength: 0 };
 const cloudWakes = [];
 const mousePetals = [];
 const mouseRipples = [];
-const lakeOutline = [[.424, .71], [.557, .697], [1, .697], [1, .910], [.84, .935], [.707, .91], [.607, .861], [.534, .812], [.468, .764]];
+const gustWakes = [];
 let mouseSample = null;
 let lastCloudAt = -Infinity;
 let lastPetalAt = -Infinity;
+let lastGustAt = -Infinity;
 let lastRipple = null;
 let wallpaperTop = 0;
 let cloudBuffer = null;
@@ -489,6 +538,7 @@ let fxFrame = 0;
 let lastFrame = 0;
 let wallpaperElapsed = 0;
 let weatherSize = { width: 1, height: 1 };
+const weatherChangeDuration = 780;
 
 function syncWallpaperScene() {
   if (showingShelter) wallpaper.dataset.shelterSound = soundChoice;
@@ -510,85 +560,70 @@ function commitWallpaper(key, image) {
   layer.style.removeProperty("transform");
   wallpaperPainting = image ? { key, image, layer, layout: fitPainting(image, layer) } : null;
   wallpaperView = wallpaperPainting?.layout || null;
-  wallpaperElapsed = 0;
-  if (key !== "shelter") forecast.dataset.appearance = key;
+  wallpaper.style.setProperty("--weather-tint", atmosphere[key].tint);
+  forecast.dataset.appearance = key === "shelter" ? selectedWeather : key;
   wallpaperChange = null;
+  if (!reducedMotion.matches) renderWallpaper(wallpaperElapsed);
   weatherChange.classList.remove("is-active");
-  fx.style.removeProperty("opacity");
-  resetMouseMotion();
 }
 
 function beginWeatherChange(key, image) {
-  const outgoing = element("canvas");
-  outgoing.width = weatherChange.width;
-  outgoing.height = weatherChange.height;
-  const context = outgoing.getContext("2d");
+  let previousFrame = null;
   if (wallpaperChange) {
-    context.drawImage(weatherChange, 0, 0);
-  } else {
-    const view = wallpaperView || wallpaperPainting.layout;
-    context.scale(outgoing.width / weatherSize.width, outgoing.height / weatherSize.height);
-    context.drawImage(wallpaperPainting.image, view.left, view.top, view.width, view.height);
+    previousFrame = element("canvas");
+    previousFrame.width = weatherChange.width;
+    previousFrame.height = weatherChange.height;
+    previousFrame.getContext("2d").drawImage(weatherChange, 0, 0);
   }
   const layer = wallpaperLayers.find((item) => item !== wallpaperPainting.layer);
   layer.dataset.scene = key;
-  wallpaperChange = { key, image, outgoing, layout: fitPainting(image, layer), started: performance.now() };
+  wallpaperChange = { key, image, layer, previousFrame, layout: fitPainting(image, layer), started: performance.now() };
+  wallpaper.style.setProperty("--weather-tint", atmosphere[key].tint);
   weatherChange.classList.add("is-active");
-  paintWeatherChange(wallpaperChange.started);
+  renderWallpaper(wallpaperElapsed, wallpaperChange.started);
 }
 
-function paintWeatherChange(now) {
-  if (!wallpaperChange) return;
-  const { key, image, layout, outgoing, started } = wallpaperChange;
-  const progress = limit((now - started) / 690, 0, 1);
-  if (progress >= 1) {
-    commitWallpaper(key, image);
-    return;
-  }
+function paintWeatherChange(phase, angle, progress) {
+  const { key, previousFrame } = wallpaperChange;
   if (progress >= .63 && key !== "shelter" && forecast.dataset.appearance !== key) forecast.dataset.appearance = key;
   const { width, height } = weatherSize;
-  const water = key === "rain" || key === "thunder" || key === "storm";
-  const sweep = limit((progress - .13) / .80, 0, 1);
+  const profile = atmosphere[key];
+  const driven = key === "rain" || key === "thunder" || key === "storm";
+  const sweep = limit((progress - .055) / .88, 0, 1);
   const eased = sweep * sweep * (3 - 2 * sweep);
-  const band = Math.min(245, width * .24);
-  const front = -band + eased * (width + 2 * band);
-  changeContext.clearRect(0, 0, width, height);
-  changeContext.drawImage(outgoing, 0, 0, width, height);
+  const band = Math.min(310, width * .27);
+  const front = -band + eased * (width + band * 2);
+  paintScene(changeContext, wallpaperPainting, wallpaperView, phase, angle, true);
   if (sweep > 0) {
-    changeMaskContext.clearRect(0, 0, width, height);
-    changeMaskContext.drawImage(image, layout.left, layout.top, layout.width, layout.height);
-    const fade = changeMaskContext.createLinearGradient(front - band, 0, front + band, water ? band * .42 : 0);
-    fade.addColorStop(0, "#fff");
-    fade.addColorStop(1, "#fff0");
-    changeMaskContext.globalCompositeOperation = "destination-in";
-    changeMaskContext.fillStyle = fade;
-    changeMaskContext.fillRect(0, 0, width, height);
-    changeMaskContext.globalCompositeOperation = "source-over";
+    const view = animatedView(wallpaperChange, angle);
+    paintScene(changeMaskContext, wallpaperChange, view, phase, angle, true);
+    if (sweep < 1) {
+      const fade = changeMaskContext.createLinearGradient(front - band, 0, front + band, driven ? band * .28 : 0);
+      fade.addColorStop(0, "#fff");
+      fade.addColorStop(1, "#fff0");
+      changeMaskContext.globalCompositeOperation = "destination-in";
+      changeMaskContext.fillStyle = fade;
+      changeMaskContext.fillRect(0, 0, width, height);
+      changeMaskContext.globalCompositeOperation = "source-over";
+    }
     changeContext.drawImage(changeMask, 0, 0, width, height);
   }
-  const colors = { hope: "#f6be8cae", day: "#fff1b8c4", rain: "#98c4e0a7", thunder: "#c0addeaf", storm: "#e7b3a39c", fog: "#d2ebe1ba", cloud: "#c6cedfb6", breeze: "#d2efdbad", shelter: "#bddef4b8" };
-  const lead = limit((progress + .11) * 1.16, 0, 1);
   const intensity = Math.sin(Math.PI * progress);
-  fx.style.opacity = String(1 - intensity * .41);
-  fxContext.globalAlpha = intensity * .83;
-  const x = width * lead;
-  glow(fxContext, x, height * .48, band * (water ? .8 : 1.26), height * .78, colors[key]);
-  if (water) {
-    fxContext.lineWidth = 1.3;
-    fxContext.strokeStyle = "#e6f3ffc0";
-    fxContext.beginPath();
-    for (let i = 0; i < 29; i++) {
-      const [sx, sy, speed] = particles[i];
-      const px = x + (sx - .5) * band * 2;
-      const py = (sy + progress * speed) % 1 * height;
-      fxContext.moveTo(px, py);
-      fxContext.lineTo(px + 9 + speed * 5, py - 18 - speed * 14);
-    }
-    fxContext.stroke();
-  } else {
-    glow(fxContext, x - band * .37, height * .67, band * 1.8, height * .17, colors[key]);
+  changeContext.globalAlpha = intensity * .65;
+  glow(changeContext, front + band * .32, height * .48, band * 1.21, height * .77, profile.middle);
+  for (let i = 0; i < 42; i++) {
+    const [sx, sy, speed, seed] = particles[i];
+    const px = front + (sx - .34) * band * 2;
+    const py = (sy + progress * speed * (driven ? .65 : .18)) % 1 * height;
+    changeContext.globalAlpha = intensity * (.21 + seed * .56);
+    changeContext.fillStyle = profile.particle;
+    changeContext.fillRect(px, py, speed * (driven ? 2.3 : 1.2), speed * (driven ? 7 : 1.2));
   }
-  fxContext.globalAlpha = 1;
+  if (previousFrame) {
+    changeContext.globalAlpha = Math.max(0, 1 - progress / .30) ** 1.7;
+    changeContext.drawImage(previousFrame, 0, 0, width, height);
+  }
+  changeContext.globalAlpha = 1;
 }
 
 function limit(value, min, max) {
@@ -627,8 +662,10 @@ function resetMouseMotion() {
   cloudWakes.length = 0;
   mousePetals.length = 0;
   mouseRipples.length = 0;
+  gustWakes.length = 0;
   lastPetalAt = -Infinity;
   lastCloudAt = -Infinity;
+  lastGustAt = -Infinity;
   lastRipple = null;
 }
 
@@ -636,11 +673,11 @@ function projectMouse(layout, x = mouseEffect.x, y = mouseEffect.y) {
   return [(x - layout.left) / layout.width, (y - layout.top) / layout.height];
 }
 
-function overLake(u, v) {
+function overLake(u, v, outline) {
   let inside = false;
-  for (let i = 0, j = lakeOutline.length - 1; i < lakeOutline.length; j = i++) {
-    const [x1, y1] = lakeOutline[i];
-    const [x2, y2] = lakeOutline[j];
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [x1, y1] = outline[i];
+    const [x2, y2] = outline[j];
     if ((y1 > v) !== (y2 > v) && u < x1 + (x2 - x1) * (v - y1) / (y2 - y1)) inside = !inside;
   }
   return inside;
@@ -662,14 +699,15 @@ function advanceMouse(now, dt, layout, key) {
   mouseEffect.strength += (target - mouseEffect.strength) * (1 - Math.exp(-dt * (target ? 9 : 3.7)));
   if (!target && mouseEffect.strength < .008) mouseEffect.strength = 0;
 
-  const friction = Math.exp(-dt * 1.2);
+  const step = Math.min(dt, .085);
+  const friction = Math.exp(-step * 1.2);
   for (let i = cloudWakes.length - 1; i >= 0; i--) {
     const cloud = cloudWakes[i];
     cloud.age += dt;
     if (cloud.age >= .94) cloudWakes.splice(i, 1);
     else {
-      cloud.x += cloud.vx * dt;
-      cloud.y += cloud.vy * dt;
+      cloud.x += cloud.vx * step;
+      cloud.y += cloud.vy * step;
       cloud.vx *= friction;
       cloud.vy *= friction;
     }
@@ -681,8 +719,8 @@ function advanceMouse(now, dt, layout, key) {
     else if (petal.age >= 0) {
       petal.vx *= friction;
       petal.vy *= friction;
-      petal.x += petal.vx * dt;
-      petal.y += (petal.vy + 11) * dt;
+      petal.x += petal.vx * step;
+      petal.y += (petal.vy + 11) * step;
     }
   }
   for (let i = mouseRipples.length - 1; i >= 0; i--) {
@@ -690,14 +728,19 @@ function advanceMouse(now, dt, layout, key) {
     ripple.age += dt;
     if (ripple.age >= ripple.life) mouseRipples.splice(i, 1);
   }
+  for (let i = gustWakes.length - 1; i >= 0; i--) {
+    const wake = gustWakes[i];
+    wake.age += dt;
+    if (wake.age >= wake.life) gustWakes.splice(i, 1);
+  }
 
   if (!mouseSample || now - mouseSample.at > 120 || speed < 17) return;
   const [u, v] = projectMouse(layout, mouseSample.x, mouseSample.y);
   const inClouds = key === "hope" ? v > .634 && v < .839 : v > .24 && v < .89;
-  if ((key === "hope" || key === "fog" || key === "cloud") && inClouds && cloudWakes.length < 7 && now - lastCloudAt >= 124) {
+  if ((key === "hope" || key === "fog") && inClouds && cloudWakes.length < 8 && now - lastCloudAt >= 110) {
     lastCloudAt = now;
     const direction = Math.atan2(targetVy, targetVx);
-    cloudWakes.push({ x: mouseEffect.x - Math.cos(direction) * 32, y: mouseEffect.y - Math.sin(direction) * 19,
+    cloudWakes.push({ key, x: mouseEffect.x - Math.cos(direction) * 32, y: mouseEffect.y - Math.sin(direction) * 19,
       vx: targetVx * .097, vy: targetVy * .049, angle: direction, age: 0, strength: mouseEffect.strength });
   }
   const onFlowers = v > .57 && v < .99 && (u < .405 || u > .687);
@@ -715,13 +758,20 @@ function advanceMouse(now, dt, layout, key) {
       });
     }
   }
-  if (key === "shelter" && overLake(u, v) && mouseRipples.length < 8) {
-    const spaced = !lastRipple || (now - lastRipple.at >= 185
+  if (waterBodies[key] && overLake(u, v, waterBodies[key].outline) && mouseRipples.length < 12) {
+    const rain = key === "rain";
+    const spaced = !lastRipple || lastRipple.key !== key || (now - lastRipple.at >= (rain ? 93 : 156)
       && Math.hypot(mouseSample.x - lastRipple.x, mouseSample.y - lastRipple.y) >= 24);
     if (spaced) {
-      lastRipple = mouseSample;
-      mouseRipples.push({ u, v, age: 0, life: 1.57, force: limit(.39 + speed / 745, .39, .96) });
+      lastRipple = { ...mouseSample, key };
+      mouseRipples.push({ key, u, v, age: 0, life: rain ? .91 : 1.57, force: limit(.39 + speed / 745, .39, .96) });
     }
+  }
+  if ((key === "thunder" || key === "storm") && speed > (key === "thunder" ? 175 : 65)
+      && gustWakes.length < 9 && now - lastGustAt >= 86) {
+    lastGustAt = now;
+    gustWakes.push({ key, x: mouseSample.x, y: mouseSample.y, vx: targetVx, vy: targetVy,
+      age: 0, life: key === "storm" ? .89 : .54, strength: limit(speed / 830, .28, 1) });
   }
 }
 
@@ -763,15 +813,18 @@ function point(layout, x, y) {
 }
 
 function glow(context, x, y, width, height, color) {
-  context.save();
-  context.translate(x, y);
-  context.scale(width, height);
-  const light = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-  light.addColorStop(0, color);
-  light.addColorStop(1, "transparent");
-  context.fillStyle = light;
-  context.fillRect(-1, -1, 2, 2);
-  context.restore();
+  if (!glowBrushes.has(color)) {
+    const brush = element("canvas");
+    brush.width = brush.height = 128;
+    const ink = brush.getContext("2d");
+    const light = ink.createRadialGradient(64, 64, 0, 64, 64, 64);
+    light.addColorStop(0, color);
+    light.addColorStop(1, `${color.slice(0, 7)}00`);
+    ink.fillStyle = light;
+    ink.fillRect(0, 0, 128, 128);
+    glowBrushes.set(color, brush);
+  }
+  context.drawImage(glowBrushes.get(color), x - width, y - height, width * 2, height * 2);
 }
 
 function cloudBrush() {
@@ -793,23 +846,23 @@ function cloudBrush() {
   return cloudBuffer;
 }
 
-function paintCloudResponse({ key, image }, layout) {
+function paintCloudResponse(context, { key, image }, layout) {
   const strength = mouseEffect.strength;
   if (!strength) return;
   const [u, v] = projectMouse(layout);
   const dawn = key === "hope";
   if (dawn && v > .27 && v < .86) {
-    fxContext.globalAlpha = strength * .59;
-    glow(fxContext, ...point(layout, limit(u, .06, .94), .626), layout.width * .138, layout.height * .059, "#ffc78aa8");
-    fxContext.globalAlpha = 1;
+    context.globalAlpha = strength * .59;
+    glow(context, ...point(layout, limit(u, .06, .94), .626), layout.width * .138, layout.height * .059, "#ffc78aa8");
+    context.globalAlpha = 1;
   }
   const minY = dawn ? .628 : .23;
   const maxY = dawn ? .844 : .89;
   if (v < minY || v > maxY || u <= 0 || u >= 1) return;
 
-  const { surface, mask, context } = cloudBrush();
-  const width = Math.min(352, weatherSize.width * .31);
-  const height = width * .40;
+  const { surface, mask, context: brush } = cloudBrush();
+  const width = Math.min(dawn ? 350 : 405, weatherSize.width * .33);
+  const height = width * (dawn ? .40 : .53);
   const left = mouseEffect.x - width / 2;
   const top = mouseEffect.y - height / 2;
   const sw = image.naturalWidth;
@@ -819,10 +872,10 @@ function paintCloudResponse({ key, image }, layout) {
   const sourceX = (column) => {
     const fraction = column / surface.width;
     const progress = fraction * 2 - 1;
-    const shift = (Math.tanh(progress * 2.6) * width * .133 + mouseEffect.vx * .019) * strength * (1 - progress * progress);
+    const shift = (Math.tanh(progress * 2.6) * width * .17 + mouseEffect.vx * .023) * strength * (1 - progress * progress);
     return limit((left + fraction * width - layout.left - shift) / layout.width * sw, 0, sw - 1);
   };
-  context.clearRect(0, 0, surface.width, surface.height);
+  brush.clearRect(0, 0, surface.width, surface.height);
   for (let column = 0; column < surface.width; column += stripe) {
     const progress = (column + stripe / 2) / surface.width * 2 - 1;
     const easing = 1 - progress * progress;
@@ -830,75 +883,77 @@ function paintCloudResponse({ key, image }, layout) {
     const sx = sourceX(column);
     const swidth = limit(sourceX(column + stripe) - sx, 1, sw - sx);
     const sy = (top - layout.top - shiftY) / layout.height * sh;
-    context.drawImage(image, sx, limit(sy, 0, sh - stripHeight), swidth, stripHeight, column, 0, stripe, surface.height);
+    brush.drawImage(image, sx, limit(sy, 0, sh - stripHeight), swidth, stripHeight, column, 0, stripe, surface.height);
   }
-  context.globalCompositeOperation = "destination-in";
-  context.drawImage(mask, 0, 0);
-  context.globalCompositeOperation = "source-over";
+  brush.globalCompositeOperation = "destination-in";
+  brush.drawImage(mask, 0, 0);
+  brush.globalCompositeOperation = "source-over";
 
-  fxContext.save();
-  fxContext.beginPath();
+  context.save();
+  context.beginPath();
   const [bandX, bandY] = point(layout, 0, minY);
-  fxContext.rect(bandX, bandY, layout.width, (maxY - minY) * layout.height);
+  context.rect(bandX, bandY, layout.width, (maxY - minY) * layout.height);
   if (dawn) {
     const [figureX, figureY] = point(layout, .535, .733);
-    fxContext.rect(figureX, figureY, layout.width * .088, layout.height * (maxY - .733));
+    context.rect(figureX, figureY, layout.width * .088, layout.height * (maxY - .733));
   }
-  fxContext.clip("evenodd");
-  fxContext.globalAlpha = strength * .92;
-  fxContext.drawImage(surface, left, top, width, height);
-  fxContext.globalAlpha = strength * .80;
-  glow(fxContext, mouseEffect.x, mouseEffect.y, width * .31, height * .40, dawn ? "#22355561" : "#344b5559");
-  fxContext.restore();
+  context.clip("evenodd");
+  context.globalAlpha = strength * .92;
+  context.drawImage(surface, left, top, width, height);
+  context.globalAlpha = strength * .80;
+  glow(context, mouseEffect.x, mouseEffect.y, width * .36, height * .51, dawn ? "#ffd3a680" : "#293e3f76");
+  context.restore();
 }
 
-function paintCloudWakes(layout, key) {
+function paintCloudWakes(context, layout, key) {
   if (!cloudWakes.length) return;
-  fxContext.save();
+  context.save();
   if (key === "hope") {
     const [x, y] = point(layout, 0, .628);
     const [figureX, figureY] = point(layout, .535, .733);
-    fxContext.beginPath();
-    fxContext.rect(x, y, layout.width, layout.height * .221);
-    fxContext.rect(figureX, figureY, layout.width * .088, layout.height * .116);
-    fxContext.clip("evenodd");
+    context.beginPath();
+    context.rect(x, y, layout.width, layout.height * .221);
+    context.rect(figureX, figureY, layout.width * .088, layout.height * .116);
+    context.clip("evenodd");
   }
   for (const wake of cloudWakes) {
+    if (wake.key !== key) continue;
     const progress = wake.age / .94;
     const opacity = Math.sin(progress * Math.PI) * (1 - progress) * wake.strength;
-    fxContext.save();
-    fxContext.translate(wake.x, wake.y);
-    fxContext.rotate(wake.angle * .65);
-    fxContext.globalAlpha = opacity * .57;
-    glow(fxContext, -9 - progress * 23, -10 - progress * 8, 46 + progress * 29, 8 + progress * 14, "#bebfe9a2");
-    glow(fxContext, 3 - progress * 12, 12 + progress * 7, 37 + progress * 33, 6 + progress * 13, "#bbcce592");
-    fxContext.restore();
+    context.save();
+    context.translate(wake.x, wake.y);
+    context.rotate(wake.angle * .65);
+    context.globalAlpha = opacity * .57;
+    const color = atmosphere[key].near;
+    glow(context, -9 - progress * 23, -12 - progress * 12, 61 + progress * 30, 11 + progress * 16, color);
+    glow(context, 3 - progress * 12, 13 + progress * 11, 55 + progress * 33, 8 + progress * 16, color);
+    context.restore();
   }
-  fxContext.restore();
+  context.restore();
 }
 
-function paintMousePetals() {
+function paintMousePetals(context) {
   for (const petal of mousePetals) {
     if (petal.age < 0) continue;
     const time = petal.age / petal.life;
     const opacity = Math.min(time * 9, (1 - time) * 2.6, 1);
     const turn = Math.sin(petal.age * 9 + petal.bearing);
     const length = petal.size;
-    fxContext.save();
-    fxContext.translate(petal.x, petal.y + turn * 2.8);
-    fxContext.rotate(petal.bearing + turn * .67);
-    fxContext.globalAlpha = opacity * (petal.far ? .62 : .92);
-    fxContext.fillStyle = petal.far ? "#ffc0cd" : "#ffe2dd";
-    fxContext.beginPath();
-    fxContext.moveTo(-length, 0);
-    fxContext.bezierCurveTo(-length * .2, -length * .70, length * .62, -length * .67, length, -.4);
-    fxContext.bezierCurveTo(length * .57, length * .46, -length * .2, length * .70, -length, 0);
-    fxContext.fill();
-    fxContext.restore();
+    context.save();
+    context.translate(petal.x, petal.y + turn * 2.8);
+    context.rotate(petal.bearing + turn * .67);
+    context.globalAlpha = opacity * (petal.far ? .62 : .92);
+    context.fillStyle = petal.far ? "#ffc0cd" : "#ffe2dd";
+    context.beginPath();
+    context.moveTo(-length, 0);
+    context.bezierCurveTo(-length * .2, -length * .70, length * .62, -length * .67, length, -.4);
+    context.bezierCurveTo(length * .57, length * .46, -length * .2, length * .70, -length, 0);
+    context.fill();
+    context.restore();
   }
 }
 
-function paintRiverResponse(layout) {
+function paintRiverResponse(context, layout) {
   if (!mouseEffect.strength) return;
   let closest = null;
   let distance = 34;
@@ -916,89 +971,80 @@ function paintRiverResponse(layout) {
     }
   }
   if (!closest) return;
-  fxContext.globalAlpha = mouseEffect.strength * (1 - distance / 34);
+  context.globalAlpha = mouseEffect.strength * (1 - distance / 34);
   const [x, y] = closest;
-  glow(fxContext, x, y, 28, 2.9, "#fffbe5ed");
-  glow(fxContext, x - 8, y - 4.1, 13, 1.3, "#f8fffbc6");
-  fxContext.globalAlpha = 1;
+  glow(context, x, y, 28, 2.9, "#fffbe5ed");
+  glow(context, x - 8, y - 4.1, 13, 1.3, "#f8fffbc6");
+  context.globalAlpha = 1;
 }
 
-function paintLakeRipples({ image }, layout) {
+function clipWater(context, layout, outline) {
+  context.beginPath();
+  context.moveTo(...point(layout, ...outline[0]));
+  for (const [u, v] of outline.slice(1)) context.lineTo(...point(layout, u, v));
+  context.closePath();
+  context.clip();
+}
+
+function paintLakeRipples(context, { key, image }, layout) {
   if (!mouseRipples.length) return;
-  fxContext.save();
-  fxContext.beginPath();
-  fxContext.moveTo(...point(layout, ...lakeOutline[0]));
-  for (const [u, v] of lakeOutline.slice(1)) fxContext.lineTo(...point(layout, u, v));
-  fxContext.closePath();
-  fxContext.clip();
-  const [reflectionX] = point(layout, .716, .76);
+  const { outline, line, reflection, color } = waterBodies[key];
+  const rain = key === "rain";
+  context.save();
+  clipWater(context, layout, outline);
+  const [reflectionX] = point(layout, reflection, line);
   for (const ripple of mouseRipples) {
+    if (ripple.key !== key) continue;
     const [x, y] = point(layout, ripple.u, ripple.v);
     const progress = ripple.age / ripple.life;
-    const size = (1 - (1 - progress) ** 1.5) * (74 + ripple.force * 48);
+    const size = (1 - (1 - progress) ** 1.5) * (rain ? 41 + ripple.force * 23 : 79 + ripple.force * 58);
     const fade = Math.min(progress * 12, 1) * (1 - progress) ** 1.42;
     for (const [index, delay] of [0, 11].entries()) {
       const radius = size - delay + 4;
       if (radius <= 1) continue;
-      const depth = .23 + (ripple.v - .70) * .64;
+      const depth = .23 + (ripple.v - line) * .58;
       const rise = radius * depth;
       const opacity = fade * (index ? .39 : .76) * ripple.force;
-      fxContext.lineWidth = index ? 1 : 1.65;
-      fxContext.strokeStyle = `rgba(25,57,78,${opacity * .7})`;
-      fxContext.beginPath();
-      fxContext.ellipse(x, y + 1.4, radius, rise, 0, 0, Math.PI);
-      fxContext.stroke();
-      fxContext.strokeStyle = `rgba(223,251,255,${opacity})`;
-      fxContext.beginPath();
-      fxContext.ellipse(x, y, radius, rise, 0, -.17, Math.PI * 1.18);
-      fxContext.stroke();
+      context.lineWidth = index ? 1 : 1.65;
+      context.strokeStyle = `rgba(25,57,78,${opacity * .7})`;
+      context.beginPath();
+      context.ellipse(x, y + 1.4, radius, rise, 0, 0, Math.PI);
+      context.stroke();
+      context.strokeStyle = color;
+      context.globalAlpha = opacity;
+      context.beginPath();
+      context.ellipse(x, y, radius, rise, 0, -.17, Math.PI * 1.18);
+      context.stroke();
+      context.globalAlpha = 1;
       const reach = (reflectionX - x) / radius;
-      if (Math.abs(reach) < 1 && !index) {
+      if (Math.abs(reach) < 1 && !index && !rain) {
         const arc = rise * Math.sqrt(1 - reach ** 2);
-        paintBrokenReflection(image, layout, reflectionX, y + arc, radius, opacity);
-        paintBrokenReflection(image, layout, reflectionX, y - arc, radius * .7, opacity * .78);
-        fxContext.globalAlpha = opacity;
-        glow(fxContext, reflectionX, y + arc, 37, 2.8, "#fff7d2ee");
-        glow(fxContext, reflectionX - 4, y - arc, 27, 2, "#fff6d0b4");
-        fxContext.globalAlpha = 1;
+        paintBrokenReflection(context, image, layout, reflectionX, y + arc, radius, opacity);
+        paintBrokenReflection(context, image, layout, reflectionX, y - arc, radius * .7, opacity * .78);
+        context.globalAlpha = opacity;
+        glow(context, reflectionX, y + arc, 37, 2.8, color);
+        glow(context, reflectionX - 4, y - arc, 27, 2, color);
+        context.globalAlpha = 1;
       }
     }
   }
-  fxContext.restore();
+  context.restore();
 }
 
-function paintBrokenReflection(image, layout, x, y, radius, opacity) {
+function paintBrokenReflection(context, image, layout, x, y, radius, opacity) {
   const width = limit(radius * .74, 15, 77);
   const height = 2.2 + radius * .025;
   const sx = (x - width / 2 - layout.left) / layout.width * image.naturalWidth;
   const sy = (y + height - layout.top) / layout.height * image.naturalHeight;
   const sw = width / layout.width * image.naturalWidth;
   const sh = height / layout.height * image.naturalHeight;
-  fxContext.save();
-  fxContext.beginPath();
-  fxContext.ellipse(x, y, width * .5, height * .68, 0, 0, fullTurn);
-  fxContext.clip();
-  fxContext.globalAlpha = opacity * .78;
-  fxContext.drawImage(image, sx, sy, sw, sh, x - width / 2, y - height / 2, width, height);
-  fxContext.restore();
-}
-
-function paintMouseWind(key) {
-  if (!mouseEffect.strength) return;
-  const vertical = Math.atan2(mouseEffect.vy, mouseEffect.vx);
-  fxContext.save();
-  fxContext.translate(mouseEffect.x, mouseEffect.y);
-  fxContext.rotate(vertical);
-  fxContext.globalAlpha = mouseEffect.strength * (key === "storm" ? .67 : .42);
-  fxContext.strokeStyle = key === "storm" ? "#ffdfb29f" : "#d9ffebaf";
-  fxContext.lineWidth = 1.15;
-  for (const [index, y] of [-13, 4, 21].entries()) {
-    fxContext.beginPath();
-    fxContext.moveTo(-29 - index * 9, y + 3);
-    fxContext.quadraticCurveTo(-.5, y - 9, 27 - index * 9, y);
-    fxContext.stroke();
-  }
-  fxContext.restore();
+  context.save();
+  context.beginPath();
+  context.ellipse(x, y, width * .5, height * .68, 0, 0, fullTurn);
+  context.clip();
+  context.globalAlpha = opacity * .78;
+  context.drawImage(image, sx, sy, sw, sh, x - width / 2, y - height / 2, width, height);
+  context.restore();
 }
 
 function cutScenery(image, [x, y, width, height]) {
@@ -1018,48 +1064,48 @@ function cutScenery(image, [x, y, width, height]) {
   return patch;
 }
 
-function paintScenery({ key, image }, layout, angle) {
+function paintScenery(context, { key, image }, layout, angle) {
   if (!sceneryCache.has(key)) {
-    const regions = sceneryRegions[key] || [defaultRegion];
+    const regions = sceneryRegions[key];
     sceneryCache.set(key, regions.map((region) => ({ ...region, patch: cutScenery(image, region.box) })));
   }
-  fxContext.globalAlpha = sceneryRegions[key] ? .92 : .62;
+  context.globalAlpha = .87;
   for (const { patch, box: [x, y, width, height], sway, offset } of sceneryCache.get(key)) {
     const [left, top] = point(layout, x + Math.sin(angle + offset) * sway[0], y + Math.sin(angle * 2 + offset) * sway[1]);
-    fxContext.drawImage(patch, left, top, width * layout.width, height * layout.height);
+    context.drawImage(patch, left, top, width * layout.width, height * layout.height);
   }
-  fxContext.globalAlpha = 1;
+  context.globalAlpha = 1;
 }
 
-function paintDawn(layout, angle) {
-  fxContext.globalAlpha = .46;
-  glow(fxContext, ...point(layout, .40 + .17 * Math.sin(angle), .495), layout.width * .32, layout.height * .031, "#f5d5ee50");
-  fxContext.globalAlpha = .64 + .28 * Math.sin(angle - 1.1);
-  glow(fxContext, ...point(layout, .59 + .012 * Math.sin(angle), .625), layout.width * .26, layout.height * .088, "#ffc588ad");
-  fxContext.globalAlpha = 1;
-  paintGrass(layout, angle, dawnGrass, "#303e4ba5");
+function paintDawn(context, layout, angle) {
+  context.globalAlpha = .46;
+  glow(context, ...point(layout, .40 + .17 * Math.sin(angle), .495), layout.width * .32, layout.height * .031, "#f5d5ee50");
+  context.globalAlpha = .64 + .28 * Math.sin(angle - 1.1);
+  glow(context, ...point(layout, .59 + .012 * Math.sin(angle), .625), layout.width * .26, layout.height * .088, "#ffc588ad");
+  context.globalAlpha = 1;
+  paintGrass(context, layout, angle, dawnGrass, "#303e4ba5");
 }
 
-function paintGrass(layout, angle, areas, color) {
-  fxContext.strokeStyle = color;
-  fxContext.lineWidth = 1.28;
-  fxContext.beginPath();
+function paintGrass(context, layout, angle, areas, color) {
+  context.strokeStyle = color;
+  context.lineWidth = 1.28;
+  context.beginPath();
   areas.forEach(([from, to, depth], group) => {
     for (let i = 0; i < 17; i++) {
       const [seed, height, , offset] = particles[group * 17 + i];
       const [x, y] = point(layout, from + seed * (to - from), depth + offset * .058);
       const length = layout.height * (.021 + height * .038);
       const wind = Math.sin(angle * 2 + offset * 2.5) * length * .37;
-      fxContext.moveTo(x, y);
-      fxContext.quadraticCurveTo(x + wind * .23, y - length * .62, x + wind, y - length);
+      context.moveTo(x, y);
+      context.quadraticCurveTo(x + wind * .23, y - length * .62, x + wind, y - length);
     }
   });
-  fxContext.stroke();
+  context.stroke();
 }
 
-function paintValley(layout, phase, angle) {
-  fxContext.globalAlpha = .59;
-  glow(fxContext, ...point(layout, .47 + .22 * Math.sin(angle), .78), layout.width * .29, layout.height * .14, "#395b776e");
+function paintValley(context, layout, phase, angle) {
+  context.globalAlpha = .59;
+  glow(context, ...point(layout, .47 + .22 * Math.sin(angle), .78), layout.width * .29, layout.height * .14, "#395b776e");
   for (let i = 0; i < 11; i++) {
     const depth = (phase * 2 + i / 11) % 1;
     const run = depth * (valleyRiver.length - 1);
@@ -1067,8 +1113,8 @@ function paintValley(layout, phase, angle) {
     const step = run - index;
     const [x, y] = valleyRiver[index];
     const [nextX, nextY] = valleyRiver[index + 1];
-    fxContext.globalAlpha = Math.sin(depth * Math.PI) * (.47 + .33 * Math.sin(angle * 3 + i));
-    glow(fxContext, ...point(layout, x + (nextX - x) * step, y + (nextY - y) * step), 6 + depth * 24, 1.5 + depth * 2.5, "#fffce3ef");
+    context.globalAlpha = Math.sin(depth * Math.PI) * (.47 + .33 * Math.sin(angle * 3 + i));
+    glow(context, ...point(layout, x + (nextX - x) * step, y + (nextY - y) * step), 6 + depth * 24, 1.5 + depth * 2.5, "#fffce3ef");
   }
   const { width, height } = weatherSize;
   for (const [index, start] of [.63, .76, .83].entries()) {
@@ -1076,107 +1122,312 @@ function paintValley(layout, phase, angle) {
     const x = width * (index % 2 ? 1.03 - progress * .72 : -.035 + progress * .76);
     const y = height * (start + progress * .06) + Math.sin(progress * 9 + index) * 11;
     const length = 3 + index * .8;
-    fxContext.save();
-    fxContext.translate(x, y);
-    fxContext.rotate(progress * 7 + index * 1.1);
-    fxContext.globalAlpha = Math.sin(progress * Math.PI) * .77;
-    fxContext.fillStyle = index % 2 ? "#fce9d8" : "#ecb7bd";
-    fxContext.beginPath();
-    fxContext.ellipse(0, 0, length, length * .46, 0, 0, Math.PI * 2);
-    fxContext.fill();
-    fxContext.restore();
+    context.save();
+    context.translate(x, y);
+    context.rotate(progress * 7 + index * 1.1);
+    context.globalAlpha = Math.sin(progress * Math.PI) * .77;
+    context.fillStyle = index % 2 ? "#fce9d8" : "#ecb7bd";
+    context.beginPath();
+    context.ellipse(0, 0, length, length * .46, 0, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
   }
-  fxContext.globalAlpha = 1;
+  context.globalAlpha = 1;
 }
 
-function paintWeather(key, phase, angle) {
-  const { width: w, height: h } = weatherSize;
-  if (["rain", "thunder", "storm"].includes(key)) {
-    const slant = { rain: -.25, thunder: -.55, storm: -1.4 }[key];
-    fxContext.strokeStyle = key === "storm" ? "#f9ddc04e" : "#d4e7ff53";
-    fxContext.lineWidth = 1;
-    fxContext.beginPath();
-    for (const [px, py, speed] of particles) {
-      const x = w * ((px + phase * (key === "storm" ? 2 : 1)) % 1);
-      const y = h * ((py + phase * Math.round(6 * speed)) % 1);
-      const length = h * .031 * speed;
-      fxContext.moveTo(x, y);
-      let bend = 0;
-      if (mouseEffect.strength) {
-        const distance = Math.hypot(x - mouseEffect.x, y - mouseEffect.y);
-        bend = Math.max(0, 1 - distance / 168) ** 2 * mouseEffect.vx * .054 * mouseEffect.strength;
-      }
-      fxContext.lineTo(x + length * slant - bend, y - length);
-    }
-    fxContext.stroke();
-    if (key === "rain") {
-      for (let i = 0; i < 7; i++) {
-        const [x, y, , offset] = particles[i];
-        const age = (phase * 5 + offset) % 1;
-        fxContext.strokeStyle = `rgba(199,222,240,${Math.sin(age * Math.PI) * .37})`;
-        fxContext.beginPath();
-        fxContext.ellipse(w * (.32 + x * .61), h * (.67 + y * .21), 2 + age * 16, .55 + age * 4, 0, 0, Math.PI * 2);
-        fxContext.stroke();
-      }
-    } else if (key === "thunder") {
-      const light = (.5 + .5 * Math.sin(angle * 2 - 1)) ** 4;
-      fxContext.globalAlpha = light * .45;
-      glow(fxContext, w * .69, h * .35, w * .25, h * .2, "#c4aafa4a");
-      fxContext.globalAlpha = 1;
-    }
-  } else if (key === "fog" || key === "cloud") {
-    for (let i = 0; i < 3; i++) {
-      const x = w * (.5 + Math.sin(angle + i * 1.65) * .31);
-      const y = h * (.32 + i * .19);
-      glow(fxContext, x, y, w * .56, h * .19, key === "fog" ? "#d9e8e152" : "#d4e3f02e");
-    }
-  } else if (key === "breeze") {
-    fxContext.strokeStyle = "#d7ffed5e";
-    fxContext.beginPath();
-    for (let i = 0; i < 12; i++) {
-      const [px, py, speed] = particles[i];
-      const x = w * ((px + phase * Math.round(1.5 * speed)) % 1);
-      const y = h * (.3 + py * .47);
-      fxContext.moveTo(x, y);
-      fxContext.quadraticCurveTo(x + 12 * speed, y - 7, x + 26 * speed, y - 3);
-    }
-    fxContext.stroke();
-  }
+function loopPosition(seed, phase, cycles, size, padding = 0) {
+  const cycle = seed + phase * cycles;
+  return (cycle - Math.floor(cycle)) * (size + padding * 2) - padding;
 }
 
-function renderWallpaper(elapsed, now = 0, dt = 0) {
+function mouseInfluence(x, y, radius) {
+  const gap = Math.hypot(x - mouseEffect.x, y - mouseEffect.y);
+  return Math.max(0, 1 - gap / radius) ** 2 * mouseEffect.strength;
+}
+
+function paintAtmosphere(context, key, phase, angle) {
   const { width, height } = weatherSize;
-  fxContext.clearRect(0, 0, width, height);
+  const { sky, middle, near, flow } = atmosphere[key];
+  context.globalAlpha = .47 + .14 * Math.sin(angle);
+  glow(context, width * (.52 + .24 * Math.sin(angle)), height * (.19 + .058 * Math.cos(angle)), width * .68, height * .32, sky);
+  context.globalAlpha = .39 + .12 * Math.cos(angle * 2);
+  glow(context, width * (.29 + .23 * Math.cos(angle)), height * (.35 + .048 * Math.sin(angle)), width * .48, height * .09, sky);
+
+  const layers = key === "fog" ? [.47, .62, .78, .92] : [.39, .55, .72, .91];
+  for (const [i, level] of layers.entries()) {
+    const wave = angle * (i < 2 ? 1 : 2) - i * 1.6;
+    const x = width * (.51 + (.21 + i * .045) * Math.sin(wave));
+    const slope = key === "storm" ? -.095 : key === "thunder" ? -.052 : .024;
+    const y = height * (level + .038 * Math.cos(wave));
+    context.save();
+    context.translate(x, y);
+    context.rotate(slope + .048 * Math.sin(wave));
+    for (let band = 0; band < 6; band++) {
+      const along = band / 5 - .5;
+      const lift = height * (.041 * Math.sin(along * 5.2 + wave) - along * along * .09);
+      const bend = key === "fog" ? mouseInfluence(x + along * width, y + lift, Math.min(width * .28, 325)) : 0;
+      context.globalAlpha = ((key === "fog" ? .47 : .26) + .12 * Math.cos(along * 3.1 + wave)) * (1 - bend * .93);
+      glow(context, along * width, lift - bend * height * .091, width * (.26 + i * .014), height * (.035 + i * .017), i < 3 ? middle : near);
+    }
+    context.restore();
+  }
+
+  if (key === "storm") {
+    for (let i = 0; i < 9; i++) {
+      const [seed, heightSeed, size, offset] = particles[i];
+      const x = loopPosition(seed, phase, flow, width, width * .37);
+      const y = height * (.56 + heightSeed * .44) + Math.sin(angle * 3 + offset * 6) * 17;
+      context.globalAlpha = .16 + offset * .23;
+      glow(context, x, y, width * (.18 + size * .081), height * .048, near);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+const precipitation = {
+  rain: { coats: [58, 66, 44], slant: -.23, flow: 1, scale: 1, color: "#bcdfff" },
+  thunder: { coats: [63, 78, 64], slant: -.55, flow: 2, scale: 1.22, color: "#d8d4ff" },
+  storm: { coats: [59, 67, 52], slant: -1.38, flow: 3, scale: 1.4, color: "#ffdfca" },
+};
+
+function paintRain(context, key, phase, angle) {
+  const { width, height } = weatherSize;
+  const { coats, slant, flow, scale, color } = precipitation[key];
+  const dense = key === "thunder" ? (.5 + .5 * Math.sin(angle * 3)) ** 2 : 0;
+  const pad = Math.max(86, height * .13);
+  let first = 0;
+  context.strokeStyle = color;
+  for (const [layer, count] of coats.entries()) {
+    context.lineWidth = .58 + layer * .53;
+    context.globalAlpha = .18 + layer * .16 + dense * .14;
+    context.beginPath();
+    for (let i = first; i < first + count; i++) {
+      const [px, py, speed, offset] = particles[i];
+      let x = loopPosition(px, phase, flow + layer, width, pad);
+      const y = loopPosition(py, phase, Math.round((3 + layer * 3) * speed), height, pad);
+      const local = mouseInfluence(x, y, key === "thunder" ? 232 : 180);
+      const length = height * (.012 + layer * .012) * scale * speed;
+      if (key === "thunder") x += (mouseEffect.x - x) * local * .66;
+      const bend = mouseEffect.vx * local * (key === "storm" ? .12 : .068);
+      context.moveTo(x, y);
+      context.quadraticCurveTo(x + length * slant * .36 - bend * .22, y - length * .47,
+        x + length * (slant + Math.sin(angle * 2 + offset * 5) * .145) - bend, y - length);
+    }
+    context.stroke();
+    first += count;
+  }
+  context.globalAlpha = 1;
+}
+
+function paintParticleField(context, key, phase, angle) {
+  const { width, height } = weatherSize;
+  const { particle, near, flow } = atmosphere[key];
+  const storm = key === "storm";
+  const petals = key === "day";
+  const slow = key === "fog" || key === "cloud";
+  const gold = key === "hope";
+  const amount = { day: 237, rain: 93, thunder: 111, fog: 162, breeze: 142, storm: 211, cloud: 156, hope: 247, shelter: 144 }[key];
+  context.fillStyle = particle;
+  for (let i = 0; i < amount; i++) {
+    const [px, py, speed, seed] = particles[i];
+    const layer = i % 3;
+    const angleOffset = i * 2.39996;
+    const xSpeed = (slow || gold) && layer === 0 ? 0 : flow + (layer === 2 && (storm || petals) ? 1 : 0);
+    let x = loopPosition(px, phase, xSpeed, width, width * .20) + Math.sin(angle * 2 + angleOffset) * (8 + layer * 8);
+    let y = py * height + Math.sin(angle * (layer + 1) + angleOffset) * (7 + layer * 7);
+    let riseFade = 1;
+    if (gold) {
+      const climb = (py + 1 - phase + (layer === 2 ? 1 - phase : 0)) % 1;
+      y = (climb * 1.06 - .03) * height + Math.sin(angle + angleOffset) * 13;
+      riseFade = Math.min(1, climb * 8, (1 - climb) * 8);
+    } else if (storm && layer > 0) {
+      y = height * (.23 + py * .76) + Math.cos(angle * 3 + seed * 9) * (16 + speed * 11);
+    }
+    const pull = mouseInfluence(x, y, key === "cloud" ? 250 : 216);
+    if (key === "cloud") {
+      x += (mouseEffect.x - x) * pull * .34;
+      y += (mouseEffect.y - y) * pull * .38;
+    } else if (key === "fog" || gold) {
+      x += (x - mouseEffect.x) * pull * .66;
+      y += (y - mouseEffect.y) * pull * .48;
+    } else {
+      x += mouseEffect.vx * pull * (.024 + layer * .018);
+      y += mouseEffect.vy * pull * (.018 + layer * .010);
+    }
+    const pulse = .66 + .34 * Math.sin(angle * (layer + 1) + angleOffset);
+    const opacity = (.16 + layer * .21) * pulse * riseFade;
+    const radius = (.64 + layer * .62) * speed;
+    const isPetal = petals && (layer === 2 || (layer === 1 && seed > .62));
+    if (isPetal || (storm && layer === 2)) {
+      const turn = Math.sin(angle * 3 + angleOffset);
+      context.save();
+      context.translate(x, y);
+      context.rotate(storm ? -.42 + turn * .54 : turn * 1.3 + mouseEffect.vy * pull * .0014);
+      context.globalAlpha = Math.min(1, opacity + pull * .48);
+      context.fillStyle = isPetal ? (seed > .42 ? "#ffd3df" : "#fff2ce") : particle;
+      context.beginPath();
+      context.ellipse(0, 0, radius * (storm ? 2.15 : 1.72), radius * (.42 + .21 * turn), 0, 0, fullTurn);
+      context.fill();
+      context.restore();
+    } else if (layer === 2 && (gold || key === "breeze" || key === "shelter") && i % 2 === 0) {
+      context.globalAlpha = Math.min(1, opacity * 1.55 + pull * .48);
+      glow(context, x, y, radius * 3.5, radius * 3.5, near);
+      context.fillRect(x, y, radius * .64, radius * .64);
+    } else {
+      context.globalAlpha = Math.min(1, opacity + pull * .42);
+      context.fillRect(x, y, radius * (storm ? 2.5 : 1), radius);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+function paintSurfaceLight(context, { key }, layout, phase, angle) {
+  const { reflection, line, outline, color } = waterBodies[key];
+  const rain = key === "rain";
+  context.save();
+  clipWater(context, layout, outline);
+  for (let i = 0; i < (rain ? 35 : 31); i++) {
+    const [u, v, speed, seed] = particles[i];
+    const age = (phase * (rain ? 9 : 3) + seed) % 1;
+    const x = rain ? u : (u + phase) % 1;
+    const y = line + .015 + v * (.96 - line);
+    const [left, top] = point(layout, x, y);
+    const depth = (y - line) / (1 - line);
+    const edge = rain ? 1 : Math.min(1, x * 16, (1 - x) * 16);
+    context.globalAlpha = Math.sin(age * Math.PI) * (.27 + depth * .47) * edge;
+    if (rain) {
+      context.lineWidth = .7 + depth * .45;
+      context.strokeStyle = color;
+      context.beginPath();
+      const radius = 1 + age * (4 + 12 * depth) * speed;
+      context.ellipse(left, top, radius, radius * (.16 + depth * .11), 0, 0, fullTurn);
+      context.stroke();
+    } else {
+      glow(context, left, top, 13 + age * 55 * speed, .9 + depth * 2.7, color);
+    }
+  }
+  if (!rain) {
+    for (let i = 0; i < 11; i++) {
+      const depth = i / 11;
+      const swell = .53 + .47 * Math.sin(angle * 3 - i * 1.12);
+      context.globalAlpha = swell ** 2 * .83;
+      glow(context, ...point(layout, reflection + Math.sin(angle * 2 + i) * (.004 + depth * .014), line + .025 + depth * .23),
+        11 + depth * 48, 1.6 + depth * 2.1, color);
+    }
+  }
+  context.restore();
+}
+
+function paintLightning(context, layout, phase) {
+  const pulse = Math.max(0, 1 - Math.abs(phase - .58) / .049) ** 1.45;
+  if (!pulse) return;
+  const [x, y] = point(layout, .868, .208);
+  context.globalAlpha = .72 * pulse;
+  glow(context, x, y, layout.width * .18, layout.height * .24, "#efe0ffbc");
+  glow(context, x - layout.width * .10, y + layout.height * .06, layout.width * .14, layout.height * .085, "#bc96f5b0");
+  context.globalAlpha = 1;
+}
+
+function paintGusts(context, key) {
+  const storm = key === "storm";
+  context.strokeStyle = storm ? "#ffe2b8" : "#e5d4ff";
+  const color = atmosphere[key].middle;
+  for (const wake of gustWakes) {
+    if (wake.key !== key) continue;
+    const progress = wake.age / wake.life;
+    const fade = Math.min(progress * 9, 1) * (1 - progress) ** 1.4 * wake.strength;
+    const reach = (storm ? 95 : 59) + progress * 95;
+    context.save();
+    context.translate(wake.x + (wake.vx * .27 + (storm ? 190 : -90)) * wake.age, wake.y + wake.vy * .15 * wake.age);
+    context.rotate(Math.atan2(wake.vy, wake.vx) * .72 - (storm ? .15 : .41));
+    context.globalAlpha = fade * (storm ? .83 : .69);
+    glow(context, reach * .26, 1, reach * 1.48, storm ? 41 : 29, color);
+    context.lineWidth = storm ? 1.15 : .85;
+    context.beginPath();
+    for (let i = 0; i < (storm ? 21 : 37); i++) {
+      const [px, py, speed, seed] = particles[i];
+      const x = (px - .55) * reach * 2;
+      const y = (py - .5) * (storm ? 66 : 43) + Math.sin(x / reach * 3 + progress * 4) * 18;
+      context.moveTo(x, y);
+      context.quadraticCurveTo(x + speed * 11, y - 6 - seed * 9, x + speed * (storm ? 31 : 20), y - (storm ? 3 : 15));
+    }
+    context.stroke();
+    context.restore();
+  }
+}
+
+function paintCloudLight(context) {
+  if (!mouseEffect.strength) return;
+  const { width, height } = weatherSize;
+  const x = mouseEffect.x;
+  const y = mouseEffect.y;
+  context.globalAlpha = mouseEffect.strength * .64;
+  glow(context, x, y, Math.min(278, width * .25), Math.min(121, height * .17), "#fff1c79e");
+  glow(context, x - mouseEffect.vx * .064, y + 16, 125, 22, "#e9e8de88");
+  context.globalAlpha = 1;
+}
+
+function animatedView({ key, layout }, angle) {
+  const { width, height } = weatherSize;
+  const swell = .5 - .5 * Math.cos(angle);
+  const scale = 1 + swell * (key === "day" ? .072 : .041);
+  const x = width * (.54 + Math.sin(angle) * .21) * (1 - scale);
+  const y = height * (.58 + Math.cos(angle) * .16) * (1 - scale);
+  return { left: layout.left * scale + x, top: layout.top * scale + y,
+    width: layout.width * scale, height: layout.height * scale, scale, x, y };
+}
+
+function paintScene(context, scene, view, phase, angle, includeImage = false) {
+  const { key, image } = scene;
+  if (includeImage) context.drawImage(image, view.left, view.top, view.width, view.height);
+  paintScenery(context, scene, view, angle);
+  const { width, height } = weatherSize;
+  atmosphereContext.clearRect(0, 0, width, height);
+  paintAtmosphere(atmosphereContext, key, phase, angle);
+  context.drawImage(atmosphereCanvas, 0, 0, width, height);
+  if (key === "hope") paintDawn(context, view, angle);
+  else if (key === "day") paintValley(context, view, phase, angle);
+  else if (key === "shelter") paintWater(context, scene, view, angle);
+  if (waterBodies[key]) paintSurfaceLight(context, scene, view, phase, angle);
+  if (precipitation[key]) paintRain(context, key, phase, angle);
+  if (key === "shelter" && soundChoice === "rain") paintRain(context, "rain", phase, angle);
+  if (key === "thunder") paintLightning(context, view, phase);
+  paintParticleField(context, key, phase, angle);
+
+  if (key === "hope" || key === "fog") {
+    paintCloudWakes(context, view, key);
+    paintCloudResponse(context, scene, view);
+  } else if (key === "day") {
+    paintRiverResponse(context, view);
+    paintMousePetals(context);
+  } else if (key === "cloud") paintCloudLight(context);
+  else if (key === "thunder" || key === "storm") paintGusts(context, key);
+  if (waterBodies[key]) paintLakeRipples(context, scene, view);
+}
+
+function renderWallpaper(elapsed, now = performance.now(), dt = 0) {
   if (!wallpaperPainting) return;
+  const { width, height } = weatherSize;
   const phase = (elapsed % wallpaperPeriod) / wallpaperPeriod;
   const angle = phase * fullTurn;
-  const { key, layout, layer } = wallpaperPainting;
-  let view = layout;
-  if (key === "day") {
-    const drift = .5 - .5 * Math.cos(angle);
-    const scale = 1 + drift * .072;
-    const x = width * .58 * (1 - scale);
-    const y = height * .68 * (1 - scale);
-    layer.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-    view = { left: layout.left * scale + x, top: layout.top * scale + y, width: layout.width * scale, height: layout.height * scale };
+  const progress = wallpaperChange ? limit((now - wallpaperChange.started) / weatherChangeDuration, 0, 1) : 0;
+  wallpaperView = animatedView(wallpaperPainting, angle);
+  if (dt) {
+    const respondingScene = wallpaperChange && progress > .38 ? wallpaperChange : wallpaperPainting;
+    advanceMouse(now, dt, animatedView(respondingScene, angle), respondingScene.key);
   }
-  wallpaperView = view;
-  if (dt) advanceMouse(now, dt, view, key);
-  paintScenery(wallpaperPainting, view, angle);
-  if (key === "hope") paintDawn(view, angle);
-  else if (key === "day") paintValley(view, phase, angle);
-  else if (key === "shelter") paintWater(wallpaperPainting, angle, phase);
-  else paintWeather(key, phase, angle);
-  if (key === "hope" || key === "fog" || key === "cloud") {
-    paintCloudWakes(view, key);
-    paintCloudResponse(wallpaperPainting, view);
+  if (wallpaperChange) {
+    if (progress >= 1) commitWallpaper(wallpaperChange.key, wallpaperChange.image);
+    else paintWeatherChange(phase, angle, progress);
+  } else {
+    const { x, y, scale } = wallpaperView;
+    wallpaperPainting.layer.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    fxContext.clearRect(0, 0, width, height);
+    paintScene(fxContext, wallpaperPainting, wallpaperView, phase, angle);
   }
-  else if (key === "day") {
-    paintRiverResponse(view);
-    paintMousePetals();
-  } else if (key === "shelter") paintLakeRipples(wallpaperPainting, view);
-  else if (key === "breeze" || key === "storm") paintMouseWind(key);
 }
+
+
 
 function drawWeather(now) {
   fxFrame = 0;
@@ -1187,8 +1438,7 @@ function drawWeather(now) {
   if (delta < 32) return;
   lastFrame = now;
   wallpaperElapsed += Math.min(delta, 120) / 1000;
-  renderWallpaper(wallpaperElapsed, now, Math.min(delta, 85) / 1000);
-  paintWeatherChange(now);
+  renderWallpaper(wallpaperElapsed, now, delta / 1000);
   if (showingShelter) renderSoundBars();
 }
 
@@ -1215,9 +1465,14 @@ new ResizeObserver(() => {
   changeMask.width = weatherChange.width;
   changeMask.height = weatherChange.height;
   changeMaskContext.setTransform(changeMask.width / weatherSize.width, 0, 0, changeMask.height / weatherSize.height, 0, 0);
+  const scale = Math.min(.40, 600 / weatherSize.width);
+  atmosphereCanvas.width = Math.max(1, Math.round(weatherSize.width * scale));
+  atmosphereCanvas.height = Math.max(1, Math.round(weatherSize.height * scale));
+  atmosphereContext.setTransform(atmosphereCanvas.width / weatherSize.width, 0, 0, atmosphereCanvas.height / weatherSize.height, 0, 0);
   wallpaperTop = wallpaper.getBoundingClientRect().top;
   if (wallpaperPainting) wallpaperPainting.layout = fitPainting(wallpaperPainting.image, wallpaperPainting.layer);
-  if (wallpaperChange) commitWallpaper(wallpaperChange.key, wallpaperChange.image);
+  if (wallpaperChange) wallpaperChange.layout = fitPainting(wallpaperChange.image, wallpaperChange.layer);
+  if (!reducedMotion.matches) renderWallpaper(wallpaperElapsed);
 }).observe(fx);
 document.addEventListener("visibilitychange", syncWeatherMotion);
 reducedMotion.addEventListener("change", syncWeatherMotion);
@@ -1313,7 +1568,7 @@ let soundChoice = "breeze";
 let activeTrack = null;
 const trackBuffers = new Map();
 
-function paintWater({ image, layout }, angle, phase) {
+function paintWater(context, { image }, layout, angle) {
   const sw = image.naturalWidth;
   const sh = image.naturalHeight;
   const bandHeight = .016;
@@ -1325,21 +1580,20 @@ function paintWater({ image, layout }, angle, phase) {
     const [left, top] = point(layout, x, y);
     const shift = Math.sin(angle * 4 - i * .94) * (.0015 + depth * .0048);
     const opacity = Math.sin(Math.PI * (i + 1) / 13);
-    fxContext.globalAlpha = opacity * .82;
-    fxContext.drawImage(image, (x + shift) * sw, y * sh, width * sw, bandHeight * sh, left, top, width * layout.width, bandHeight * layout.height);
+    context.globalAlpha = opacity * .82;
+    context.drawImage(image, (x + shift) * sw, y * sh, width * sw, bandHeight * sh, left, top, width * layout.width, bandHeight * layout.height);
   }
   for (let i = 0; i < 8; i++) {
     const depth = i / 7;
     const flare = .5 + .5 * Math.sin(angle * 3 - i * 1.44);
     const x = .716 + Math.sin(angle * 2 + i) * (.003 + .010 * depth);
-    fxContext.globalAlpha = flare ** 2 * .83;
-    glow(fxContext, ...point(layout, x, .723 + depth * .163), 11 + depth * 24, 1 + depth * 1.8, "#fff6d4e1");
+    context.globalAlpha = flare ** 2 * .83;
+    glow(context, ...point(layout, x, .723 + depth * .163), 11 + depth * 24, 1 + depth * 1.8, "#fff6d4e1");
   }
-  fxContext.globalAlpha = 1;
-  paintGrass(layout, angle, lakeGrass, "#637b3dba");
-  if (soundChoice === "rain") paintWeather("rain", phase, angle);
-  else if (soundChoice === "music") {
-    glow(fxContext, ...point(layout, .56 + .22 * Math.sin(angle), .71), layout.width * .57, layout.height * .15, "#d6dfec65");
+  context.globalAlpha = 1;
+  paintGrass(context, layout, angle, lakeGrass, "#637b3dba");
+  if (soundChoice === "music") {
+    glow(context, ...point(layout, .56 + .22 * Math.sin(angle), .71), layout.width * .57, layout.height * .15, "#d6dfec65");
   }
 }
 
@@ -1679,7 +1933,8 @@ function renderScrollReveal(header) {
     const localMist = Math.sin(Math.PI * amount);
     heading.style.setProperty("--heading-cover", `${92 * (1 - visible)}%`);
     heading.style.setProperty("--heading-feather", `${localMist * 13}px`);
-    heading.style.setProperty("--heading-drift", `${11 * (1 - visible)}px`);
+    heading.style.setProperty("--heading-drift", `${16 * (1 - visible)}px`);
+    heading.style.setProperty("--heading-scale", String(1 + .038 * (1 - visible)));
     if (localMist > mist) {
       mist = localMist;
       line = (top - header) / viewport * 100 - 46;

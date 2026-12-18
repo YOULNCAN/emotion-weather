@@ -62,7 +62,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .archive-image.is-held { opacity: 1; }
 .weather-change { visibility: hidden; }
 .weather-change.is-active { visibility: visible; }
-.scroll-veil { opacity: var(--scroll-mist, 0); transform: translateY(var(--scroll-line, 22%)); background: radial-gradient(ellipse 80% 10% at 50% 47%, #d5e6ee86, transparent 95%), radial-gradient(ellipse 85% 8% at 65% 52%, #f3e1c95c, transparent 93%); }
+.weather-change.is-active + .weather-fx { visibility: hidden; }
+.scroll-veil { opacity: var(--scroll-mist, 0); transform: translateY(var(--scroll-line, 22%)); background: radial-gradient(ellipse 80% 10% at 50% 47%, color-mix(in srgb, var(--weather-tint, #d5e6ee) 57%, transparent), transparent 96%), radial-gradient(ellipse 88% 7% at 66% 52%, color-mix(in srgb, var(--weather-tint, #f3e1c9) 38%, transparent), transparent 93%); }
 .forecast { position: relative; isolation: isolate; }
 .hero-shade { z-index: -1; opacity: var(--hero-veil, 1); mask-image: linear-gradient(#000 0 calc(100% - 44px), transparent); background: linear-gradient(0deg, #121a20 0%, #121a20e3 10%, #15202a59 26%, transparent 37%), radial-gradient(ellipse at 50% 18%, #142534a8 0%, #14253444 34%, transparent 63%); }
 .forecast[data-appearance="hope"] .hero-shade { background: linear-gradient(0deg, #121a20 0%, #121a20d9 10%, #15202a46 25%, transparent 34%); }
@@ -107,7 +108,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .section-head { display: grid; grid-template-columns: 1fr minmax(235px, 355px); align-items: end; gap: 1.4rem 3rem; margin-bottom: clamp(1.65rem, 3.6vw, 3.2rem); }
 .section-head h2, .shelter h2 { margin-top: .32rem; font: 700 clamp(2.5rem, 4.85vw, 5rem)/1.05 var(--serif); letter-spacing: -.015em; }
 .section-head > p { color: var(--muted); font-size: .95rem; line-height: 1.9; }
-.section-head > div, .shelter-copy > .section-en, .shelter-copy > h2 { mask-image: linear-gradient(#000 0 calc(100% - var(--heading-cover, 0%) - var(--heading-feather, 0px)), transparent calc(100% - var(--heading-cover, 0%))); transform: translateY(var(--heading-drift, 0px)); }
+.section-head > div, .shelter-copy > .section-en, .shelter-copy > h2 { mask-image: linear-gradient(#000 0 calc(100% - var(--heading-cover, 0%) - var(--heading-feather, 0px)), transparent calc(100% - var(--heading-cover, 0%))); transform: translateY(var(--heading-drift, 0px)) scale(var(--heading-scale, 1)); transform-origin: left bottom; }
 .light-section .section-en { color: #52665b; }
 
 .atlas-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
