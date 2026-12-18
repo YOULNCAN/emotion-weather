@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141d1b">
+  <meta name="description" content="每一种情绪，都有属于自己的天气。在天气风景里辨认此刻的感受，留下一张自己的情绪明信片。">
+  <title>情绪天气局 | Emotion Weather</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true">
+    <div class="wallpaper-image"></div>
+    <div class="wallpaper-image"></div>
+    <canvas class="weather-change"></canvas>
+    <canvas class="weather-fx"></canvas>
+    <div class="scroll-veil"></div>
+  </div>
+  <a class="skip" href="#main">跳到展览内容</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#forecast" aria-label="情绪天气局首页">
+        <span class="station-mark" aria-hidden="true"><i></i></span>
+        <span><strong>情绪天气局</strong><small>EMOTION WEATHER</small></span>
+      </a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">展览目录 <span aria-hidden="true">↓</span></button>
+      <nav id="site-nav" aria-label="展览目录">
+        <a href="#forecast" aria-current="location">天气预报</a>
+        <a href="#atlas">情绪图鉴</a>
+        <a href="#map">气象地图</a>
+        <a href="#archives">风暴档案</a>
+        <a href="#shelter">心灵避风港</a>
+      </nav>
+      <a class="header-action" href="#postcard">制作明信片 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="forecast" id="forecast" aria-labelledby="hero-title" data-weather="hope" data-appearance="hope">
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-inner wrap">
+        <div class="hero-content">
+          <h1 id="hero-title">情绪天气局<span class="hero-en" lang="en">Emotion Weather</span></h1>
+          <p class="hero-tagline">每一种情绪，都有属于自己的天气。</p>
+          <button class="button hero-cta" id="choose-weather" type="button">选择此刻的天气 <span aria-hidden="true">↓</span></button>
+        </div>
+        <aside class="hero-reading" aria-live="polite" aria-atomic="true">
+          <p class="reading-caption">当前观测 <span aria-hidden="true">/</span> <span id="reading-en" lang="en">SUNRISE</span></p>
+          <p class="reading-title" id="reading-title">希望<span> / </span>日出</p>
+          <p class="reading-line" id="reading-line">天还没亮，云的边缘已经有了颜色。</p>
+        </aside>
+        <div class="weather-dock">
+          <p id="forecast-prompt">此刻，你的心里是什么天气？</p>
+          <div class="weather-buttons" id="weather-buttons" role="group" aria-labelledby="forecast-prompt"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="atlas light-section" id="atlas" aria-labelledby="atlas-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-en" lang="en">The Field Guide</p><h2 id="atlas-title">情绪图鉴</h2></div>
+          <p>当一句「我没事」概括不了今天，可以从一种天气开始。点开一项，看看这种感受如何出现。</p>
+        </div>
+        <div id="atlas-cards" class="atlas-cards" role="tablist" aria-label="情绪图鉴条目"></div>
+        <div id="atlas-detail" class="atlas-detail" role="tabpanel" tabindex="0">
+          <div class="atlas-detail-name"><p id="atlas-detail-en" class="section-en"></p><h3 id="atlas-detail-title"></h3></div>
+          <div><h4>这是什么感觉</h4><p id="atlas-meaning"></p></div>
+          <div><h4>什么时候会出现</h4><p id="atlas-triggers"></p></div>
+          <div><h4>可能怎么表现</h4><p id="atlas-signs"></p></div>
+          <a class="text-link atlas-postcard" href="#postcard">把这份天气做成明信片 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-section" id="map" aria-labelledby="map-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-en" lang="en">Emotional Isobars</p><h2 id="map-title">情绪气象地图</h2></div>
+          <p>身体有时沉静，有时激越。一段经历也可能让人感到舒展与吃力。点开地图上的观测点，看看感受如何相邻或并存。</p>
+        </div>
+        <div class="map-layout">
+          <div class="map-figure" aria-label="概念气象地图，横轴是感受从吃力到舒展，纵轴是身体从沉静到激越">
+            <span class="map-axis vertical">激越</span><span class="map-axis calm">沉静</span>
+            <span class="map-axis left">吃力</span><span class="map-axis right">舒展</span>
+            <div class="map-plot">
+              <canvas id="map-canvas" aria-hidden="true"></canvas>
+              <canvas id="map-connections" aria-hidden="true"></canvas>
+              <div class="map-nodes" id="map-nodes" role="group" aria-label="地图观测点"></div>
+            </div>
+          </div>
+          <div class="map-details" aria-live="polite" aria-atomic="true">
+            <p class="section-en">选中观测点</p>
+            <h3 id="map-emotion"></h3>
+            <p id="map-summary"></p>
+            <div class="map-neighbors" id="map-neighbors"></div>
+          </div>
+        </div>
+        <p class="map-note">位置与连线用于表达可能的体验关系。同一种情绪，在不同的人身上也可以落在别处。</p>
+      </div>
+    </section>
+
+    <section class="archives light-section" id="archives" aria-labelledby="archive-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-en" lang="en">Storm Files</p><h2 id="archive-title">情绪风暴档案</h2></div>
+          <p>一个人也能同时经历两种天气。翻开这些虚构档案，看看同一件小事如何牵动几种感受。</p>
+        </div>
+        <div class="archive-tabs" id="archive-tabs" role="tablist" aria-label="风暴档案目录"></div>
+        <article class="archive-stage" id="archive-stage" role="tabpanel" tabindex="0">
+          <div class="archive-image" aria-hidden="true"></div>
+          <div class="archive-image" aria-hidden="true"></div>
+          <div class="archive-veil" aria-hidden="true"></div>
+          <div class="archive-body">
+            <p class="section-en" id="archive-meta"></p>
+            <h3 id="archive-name"></h3>
+            <p class="archive-narrative" id="archive-passage" aria-live="polite" aria-atomic="true"></p>
+            <div class="archive-controls">
+              <button id="archive-prev" class="round-button" type="button" aria-label="上一段">←</button>
+              <span id="archive-count" aria-live="polite"></span>
+              <button id="archive-next" class="round-button" type="button" aria-label="下一段">→</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="shelter" id="shelter" aria-labelledby="shelter-title">
+      <div class="shelter-shade" aria-hidden="true"></div>
+      <div class="wrap shelter-layout">
+        <div class="shelter-copy">
+          <p class="section-en" lang="en">The Quiet Shelter</p>
+          <h2 id="shelter-title">心灵避风港</h2>
+          <p>可以先不急着解释今天。选一段声音，在这里听一会儿。</p>
+          <div class="sound-selector" role="group" aria-label="避风港声音">
+            <button type="button" data-sound="rain" aria-pressed="false">窗边细雨</button>
+            <button type="button" data-sound="breeze" aria-pressed="true">湖岸微风</button>
+            <button type="button" data-sound="music" aria-pressed="false">低音钢琴</button>
+          </div>
+          <div class="sound-controls">
+            <button class="button" id="sound-play" type="button"><span aria-hidden="true" id="sound-icon">▶</span> <span id="sound-label">播放声音</span></button>
+            <label for="sound-volume">音量</label>
+            <input type="range" id="sound-volume" min="0" max="100" value="38">
+            <div class="shelter-scope" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <p class="sound-status" id="sound-status" role="status">已选择湖岸微风。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="postcard light-section" id="postcard" aria-labelledby="postcard-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="section-en" lang="en">Postcards from Within</p><h2 id="postcard-title">情绪明信片</h2></div>
+          <p>给今天留一张天气底片。写下想保留的一句话，也可以只留下风景。</p>
+        </div>
+        <div class="postcard-layout">
+        <div class="postcard-mat">
+          <div class="postcard-frame">
+            <canvas class="postcard-previous" width="1200" height="820" aria-hidden="true" hidden></canvas>
+            <canvas id="postcard-canvas" width="1200" height="820" role="img" aria-label="情绪明信片预览"></canvas>
+          </div>
+        </div>
+          <form id="postcard-form" class="postcard-form">
+            <label for="postcard-weather">明信片天气</label>
+            <select id="postcard-weather" name="weather"></select>
+            <div class="message-label"><label for="postcard-message">写一句话 <span>（可留空）</span></label><output id="postcard-count" for="postcard-message">0 / 48</output></div>
+            <textarea id="postcard-message" name="message" rows="3" maxlength="48" placeholder="今天，我想记住……"></textarea>
+            <p class="privacy-note">文字只用于生成图片，刷新页面后会清空。</p>
+            <button class="button postcard-download" id="postcard-download" type="submit">下载 PNG <span aria-hidden="true">↓</span></button>
+            <p class="download-status" id="postcard-status" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#forecast"><span class="station-mark" aria-hidden="true"><i></i></span><span><strong>情绪天气局</strong><small>EMOTION WEATHER</small></span></a>
+      <p>以天气为媒介的情绪艺术展览。<br>内容用于日常表达，不用于心理诊断。</p>
+      <a class="text-link" href="#forecast">回到观测站 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+  <noscript><div class="script-notice">请开启浏览器的 JavaScript，以切换场景、聆听声音和制作明信片。</div></noscript>
+  <script src="素材包/天气画面.js" defer></script>
+  <script src="exhibit.js" defer></script>
+</body>
+</html>
